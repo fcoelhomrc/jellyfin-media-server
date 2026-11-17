@@ -10,7 +10,8 @@ The stack runs in the `media` namespace and consists of:
 - Seerr for media requests
 - Sonarr and Radarr for library management
 - Bazarr for subtitle automation
-- Prowlarr for indexer management
+- Prowlarr for indexer management, with FlareSolverr to get past Cloudflare
+  challenges on protected indexers
 - qBittorrent for downloads, with its traffic routed through a Proton WireGuard
   connection
 
@@ -73,6 +74,7 @@ The script is just a wrapper around `kubectl port-forward` calls for each app.
 | Radarr | 7878/TCP | ClusterIP |
 | Bazarr | 6767/TCP | ClusterIP |
 | Prowlarr | 9696/TCP | ClusterIP |
+| FlareSolverr | 8191/TCP | ClusterIP |
 | qBittorrent | 8080/TCP | ClusterIP |
 
 ## Storage
@@ -117,7 +119,7 @@ Apply the namespace and storage before the workloads:
 kubectl apply -f kubernetes/namespace.yaml
 kubectl apply -f kubernetes/storage/
 
-for app in bazarr jellyfin prowlarr qbittorrent radarr seerr sonarr; do
+for app in bazarr flaresolverr jellyfin prowlarr qbittorrent radarr seerr sonarr; do
   kubectl apply -f "kubernetes/$app/"
 done
 ```
@@ -134,6 +136,11 @@ To open the internal dashboards on localhost:
 ```bash
 ./port-forward.sh
 ```
+
+FlareSolverr has no UI and keeps no state, so it has no volume and is not in
+`port-forward.sh`. To use it for Cloudflare-protected indexers, go to Settings >
+Indexers in Prowlarr, add a FlareSolverr proxy with host `http://flaresolverr:8191`
+and a tag (e.g. `flaresolverr`), then add the same tag to each indexer that needs it.
 
 The qBittorrent container expects its WireGuard configuration in its persistent
 `/config` volume. VPN credentials and generated application configuration are
